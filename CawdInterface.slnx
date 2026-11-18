@@ -1,0 +1,11 @@
+<Solution>
+  <Configurations>
+    <Platform Name="x64" />
+  </Configurations>
+  <Project Path="CawdInterface/CawdInterface.csproj">
+    <Platform Project="x64" />
+  </Project>
+  <Project Path="Test/CawdInterface.Test/CawdInterface.Test.csproj">
+    <Platform Project="x64" />
+  </Project>
+</Solution>
