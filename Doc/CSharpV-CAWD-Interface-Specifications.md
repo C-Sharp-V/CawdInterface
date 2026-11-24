@@ -88,9 +88,9 @@ On Windows, if the caller runs in a job object, such as the job of a CI agent st
 
 ### Finding the Compiler
 
-The interface cannot find the compiler from its own location. Each component that uses the interface has its own copy of it, in its own package, and analyzers are copied to a temporary directory before they are loaded. The location of the compiler is therefore provided by the project.
+The interface cannot find the compiler from its own location. Each component that uses the interface has its own copy of it, in its own directory, and analyzers are copied to a temporary directory before they are loaded. The location of the compiler is therefore provided by the project.
 
-The CAWD compiler package defines the `CawdCompilerPath` MSBuild property, set to the full path of the compiler executable in the package, and makes it visible to Roslyn with the following item group in a `.props` file:
+The compiler is distributed in the C#V verification package, the only package a project references to enable the verification, with a copy for each supported platform. The `.props` file of this package defines the `CawdCompilerPath` MSBuild property, set to the full path of the compiler executable for the platform of the .NET SDK that builds the project, and makes it visible to Roslyn with the following item group:
 
 ```
 <ItemGroup>
@@ -99,10 +99,10 @@ The CAWD compiler package defines the `CawdCompilerPath` MSBuild property, set t
 ```
 
 MSBuild then writes the value of the property to the editorconfig file it generates for the compilation, with the `build_property.CawdCompilerPath` key. The clients obtain the value, and pass it unchanged to `StartCompiler`:
-+ The CAWD builder receives the `CawdCompilerPath` property on its command line, from the `.targets` file of its package (see the CAWD builder specification).
++ The CAWD builder receives the `CawdCompilerPath` property on its command line, from the `.targets` file of the verification package (see the CAWD builder specification).
 + The CAWD analyzer reads the `build_property.CawdCompilerPath` key through the global options of `AnalyzerConfigOptionsProvider`.
 
-If the value is absent or empty, the project doesn't reference the compiler package, and the client cannot start the compiler.
+If the value is absent or empty, the project doesn't reference the verification package, or the platform is not supported, and the client cannot start the compiler.
 
 ## Pipe Name Format
 
