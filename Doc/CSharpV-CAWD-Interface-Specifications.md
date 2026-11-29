@@ -90,7 +90,7 @@ On Windows, if the caller runs in a job object, such as the job of a CI agent st
 
 The interface cannot find the compiler from its own location. Each component that uses the interface has its own copy of it, in its own directory, and analyzers are copied to a temporary directory before they are loaded. The location of the compiler is therefore provided by the project.
 
-The compiler is distributed in the C#V verification package, the only package a project references to enable the verification, with a copy for each supported platform. The `.props` file of this package defines the `CawdCompilerPath` MSBuild property, set to the full path of the compiler executable for the platform of the .NET SDK that builds the project, and makes it visible to Roslyn with the following item group:
+The compiler is distributed in the C#V verification package, the only package a project references to enable the verification, with a copy for each supported platform (see the C#V Verification specification). The `.props` file of this package defines the `CawdCompilerPath` MSBuild property, set to the full path of the compiler executable for the platform of the .NET SDK that builds the project, and makes it visible to Roslyn with the following item group:
 
 ```
 <ItemGroup>
@@ -99,7 +99,7 @@ The compiler is distributed in the C#V verification package, the only package a 
 ```
 
 MSBuild then writes the value of the property to the editorconfig file it generates for the compilation, with the `build_property.CawdCompilerPath` key. The clients obtain the value, and pass it unchanged to `StartCompiler`:
-+ The CAWD builder receives the `CawdCompilerPath` property on its command line, from the `.targets` file of the verification package (see the CAWD builder specification).
++ The CAWD builder receives the `CawdCompilerPath` property on its command line, from the `.targets` file of the verification package (see the CAWD builder specification and the C#V Verification specification).
 + The CAWD analyzer reads the `build_property.CawdCompilerPath` key through the global options of `AnalyzerConfigOptionsProvider`.
 
 If the value is absent or empty, the project doesn't reference the verification package, or the platform is not supported, and the client cannot start the compiler.
@@ -124,7 +124,7 @@ The pipe name is obtained as follows:
 
 To generate a compilation ID the CAWD builder and analyzer use a common algorithm, providing the same MSBuild properties of the project. This algorithm is implemented in the `CompilationIdProvider` class. The CAWD builder receives these properties on its command line (see the CAWD builder specification).
 
-For the CAWD analyzer, when installing the C#V toolchain the project file path and the intermediate output path are made visible to Roslyn with the following item group in a `.targets` file:
+For the CAWD analyzer, the `.props` file of the C#V verification package (see the [Finding the Compiler](#finding-the-compiler) section) makes the project file path and the intermediate output path visible to Roslyn with the following item group, and the analyzer reads the `build_property.MSBuildProjectFullPath` and `build_property.IntermediateOutputPath` keys through the global options of `AnalyzerConfigOptionsProvider`:
 
 ```
 <ItemGroup>
@@ -139,7 +139,7 @@ The interface provides the following method:
 
 `long GetCompilationId(string projectPath, string intermediateOutputPath, string clientName)`
 
-`clientName` is the name of the caller, `builder` or `analyzer` for instance. Since the client name is part of the ID, the builder and the analyzer obtain different IDs for the same compilation, and their requests don't replace each other in the CAWD compiler.
+`clientName` is the name of the caller, such as `builder` or `analyzer`, followed by a suffix that is unique for each instance of the client. Since the client name is part of the ID, the builder and the analyzer obtain different IDs for the same compilation, and their requests don't replace each other in the CAWD compiler.
 
 The method concatenates these strings, separated with a null character (`\0`). It then gets a hash of the result, keeping the first 8 bytes to convert the hash to a `long`, and returns this value. Details are left to the implementation: the compilation ID is short-lived and is not shared between users or platforms. However, the method returns the same value for the same arguments in .NET 10 and .NET Standard 2.0. The method must make sure it doesn't return `0`, which is reserved to denote invalid values.
 
@@ -187,7 +187,7 @@ Enum values, such as those of `LanguageVersion` or `ReportDiagnostic`, are seria
 | Property Name | Type | Comment |
 | ------------- | ---- | ------- |
 | `FilePath` | `string` | The path of the syntax tree, as given by `SyntaxTree.FilePath`. It is kept unchanged because the translation reports locations with this path. For code produced by a source generator, it is the path that Roslyn gives to the generated tree, which is not necessarily the path of a file on disk: it is one only when the project writes the generated files to disk (`EmitCompilerGeneratedFiles`). |
-| `Text` | `string?` | The content of the syntax tree, or `null` if the content is that of the saved file at `FilePath`, which is then read from disk. It is not `null` for code produced by a source generator, and for a file edited but not saved. |
+| `Text` | `string?` | The content of the syntax tree, or `null` if the content is that of the saved file at `FilePath`, which is then read from disk. It is not `null` if no file exists at `FilePath`, or if the content of that file is different, for example for code produced by a source generator and not written to disk, or for a file edited but not saved. |
 | `Checksum` | `byte[]` | The SHA-256 hash of the content, as seen by the client, computed with `ComputeChecksum` (see below). When the content is read from disk, a different hash means the file has changed since the code base was sent, and the code base is not verified. |
 
 `SourceFile` provides the following static method:
