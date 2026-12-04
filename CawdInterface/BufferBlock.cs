@@ -11,7 +11,7 @@ public sealed record BufferBlock
     /// <summary>
     /// Gets the default request, with the version of the data exchange already filled.
     /// </summary>
-    public static BufferBlock Default { get; } = new() { MajorVersion = 1, MinorVersion = 0 };
+    public static BufferBlock Default { get; } = new() { MajorVersion = 1, MinorVersion = 1 };
     #endregion
 
     #region Properties

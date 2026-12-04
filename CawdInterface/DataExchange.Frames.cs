@@ -8,11 +8,11 @@ using System.IO;
 /// </summary>
 public static partial class DataExchange
 {
-    private const int RequestHeaderSize = 16;
     private const int MajorVersionOffset = Constants.FrameHeaderSize;
     private const int MinorVersionOffset = MajorVersionOffset + 4;
     private const int CompilationIdOffset = MinorVersionOffset + 4;
     private const int RequestDataOffset = CompilationIdOffset + 8;
+    private const int MinRequestLength = RequestDataOffset - Constants.FrameHeaderSize;
 
     /// <summary>
     /// Decodes the length at the beginning of a frame.
@@ -32,9 +32,9 @@ public static partial class DataExchange
             return false;
 
         int Length = LittleEndian.ReadInt32(header, 0);
-        int MinLength = isRequest ? RequestHeaderSize : 0;
+        int MinLength = isRequest ? MinRequestLength : 0;
 
-        if (Length < MinLength || Length > Constants.PipeSize - Constants.FrameHeaderSize)
+        if (Length < MinLength || Length > Constants.MaxFrameSize - Constants.FrameHeaderSize)
             return false;
 
         length = Length;
@@ -47,12 +47,27 @@ public static partial class DataExchange
     /// <param name="bufferBlock">The request.</param>
     /// <returns>A new buffer that contains the frame, length included.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="bufferBlock"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentException">The frame would be larger than <see cref="Constants.MaxFrameSize"/>.</exception>
     public static byte[] GetBufferBlockBytes(BufferBlock bufferBlock)
+        => GetBufferBlockBytes(bufferBlock, Constants.MaxFrameSize);
+
+    /// <summary>
+    /// Creates the frame of a request, with a given maximum size.
+    /// </summary>
+    /// <param name="bufferBlock">The request.</param>
+    /// <param name="maxFrameSize">The maximum size of the frame, length included.</param>
+    /// <returns>A new buffer that contains the frame, length included.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="bufferBlock"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentException">The frame would be larger than <paramref name="maxFrameSize"/>.</exception>
+    internal static byte[] GetBufferBlockBytes(BufferBlock bufferBlock, int maxFrameSize)
     {
         Argument.ThrowIfNull(bufferBlock);
 
+        if (bufferBlock.Data.Length > maxFrameSize - RequestDataOffset)
+            throw new ArgumentException("The frame of the request would be larger than MaxFrameSize.", nameof(bufferBlock));
+
         byte[] Result = new byte[RequestDataOffset + bufferBlock.Data.Length];
-        LittleEndian.WriteInt32(Result, 0, RequestHeaderSize + bufferBlock.Data.Length);
+        LittleEndian.WriteInt32(Result, 0, MinRequestLength + bufferBlock.Data.Length);
         LittleEndian.WriteInt32(Result, MajorVersionOffset, bufferBlock.MajorVersion);
         LittleEndian.WriteInt32(Result, MinorVersionOffset, bufferBlock.MinorVersion);
         LittleEndian.WriteInt64(Result, CompilationIdOffset, bufferBlock.CompilationId);
@@ -77,23 +92,53 @@ public static partial class DataExchange
         byte[] Data = new byte[buffer.Length - RequestDataOffset];
         Array.Copy(buffer, RequestDataOffset, Data, 0, Data.Length);
 
-        return new BufferBlock()
-        {
-            MajorVersion = LittleEndian.ReadInt32(buffer, MajorVersionOffset),
-            MinorVersion = LittleEndian.ReadInt32(buffer, MinorVersionOffset),
-            CompilationId = LittleEndian.ReadInt64(buffer, CompilationIdOffset),
-            Data = Data,
-        };
+        return ReadRequestHeader(buffer) with { Data = Data };
+    }
+
+    /// <summary>
+    /// Decodes the header of a request, before its data has arrived.
+    /// </summary>
+    /// <param name="header">The first bytes of the frame of a request, at least <see cref="Constants.RequestHeaderSize"/> of them. The bytes that follow them are ignored.</param>
+    /// <param name="bufferBlock">The request without its data when the method returns <see langword="true"/>; otherwise, a request with default values.</param>
+    /// <param name="dataLength">The length of the data that follows the header when the method returns <see langword="true"/>; otherwise, 0.</param>
+    /// <returns><see langword="true"/> if the header is valid; otherwise, <see langword="false"/>.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="header"/> is <see langword="null"/>.</exception>
+    public static bool TryGetRequestHeader(byte[] header, out BufferBlock bufferBlock, out int dataLength)
+    {
+        Argument.ThrowIfNull(header);
+
+        bufferBlock = new BufferBlock();
+        dataLength = 0;
+
+        if (header.Length < Constants.RequestHeaderSize || !TryGetFrameLength(header, isRequest: true, out int Length))
+            return false;
+
+        bufferBlock = ReadRequestHeader(header);
+        dataLength = Length - MinRequestLength;
+        return true;
     }
 
     /// <summary>
     /// Creates the frame of a verification result.
     /// </summary>
     /// <param name="verificationResult">The verification result.</param>
-    /// <param name="truncate"><see langword="true"/> to remove some of the data if the frame doesn't fit within <see cref="Constants.PipeSize"/>; otherwise, <see langword="false"/>.</param>
+    /// <param name="truncate"><see langword="true"/> to remove some of the data if the frame doesn't fit within <see cref="Constants.PipeSize"/>, for a client of version 1.0; otherwise, <see langword="false"/>.</param>
     /// <returns>A new buffer that contains the frame, length included.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="verificationResult"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentException"><paramref name="truncate"/> is <see langword="false"/> and the frame would be larger than <see cref="Constants.MaxFrameSize"/>.</exception>
     public static byte[] GetVerificationResultBytes(VerificationResult verificationResult, bool truncate)
+        => GetVerificationResultBytes(verificationResult, truncate, Constants.MaxFrameSize);
+
+    /// <summary>
+    /// Creates the frame of a verification result, with a given maximum size.
+    /// </summary>
+    /// <param name="verificationResult">The verification result.</param>
+    /// <param name="truncate"><see langword="true"/> to remove some of the data if the frame doesn't fit within <see cref="Constants.PipeSize"/>, for a client of version 1.0; otherwise, <see langword="false"/>.</param>
+    /// <param name="maxFrameSize">The maximum size of the frame, length included.</param>
+    /// <returns>A new buffer that contains the frame, length included.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="verificationResult"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentException"><paramref name="truncate"/> is <see langword="false"/> and the frame would be larger than <paramref name="maxFrameSize"/>.</exception>
+    internal static byte[] GetVerificationResultBytes(VerificationResult verificationResult, bool truncate, int maxFrameSize)
     {
         Argument.ThrowIfNull(verificationResult);
 
@@ -101,6 +146,9 @@ public static partial class DataExchange
 
         if (truncate && !Fits(Content))
             Content = Serializer.SerializeVerificationResult(TruncateToFit(verificationResult));
+
+        if (Content.Length > maxFrameSize - Constants.FrameHeaderSize)
+            throw new ArgumentException("The frame of the verification result would be larger than MaxFrameSize.", nameof(verificationResult));
 
         byte[] Result = new byte[Constants.FrameHeaderSize + Content.Length];
         LittleEndian.WriteInt32(Result, 0, Content.Length);
@@ -128,6 +176,14 @@ public static partial class DataExchange
 
         return Serializer.DeserializeVerificationResult(Content);
     }
+
+    private static BufferBlock ReadRequestHeader(byte[] header)
+        => new()
+        {
+            MajorVersion = LittleEndian.ReadInt32(header, MajorVersionOffset),
+            MinorVersion = LittleEndian.ReadInt32(header, MinorVersionOffset),
+            CompilationId = LittleEndian.ReadInt64(header, CompilationIdOffset),
+        };
 
     private static bool IsValidFrame(byte[] buffer, bool isRequest)
         => TryGetFrameLength(buffer, isRequest, out int Length) && buffer.Length == Constants.FrameHeaderSize + Length;

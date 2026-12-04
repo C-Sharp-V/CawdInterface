@@ -144,7 +144,7 @@ internal class RecordTest
         AssertValueEquality(
             CreateBufferBlock,
             Value with { MajorVersion = 2 },
-            Value with { MinorVersion = 1 },
+            Value with { MinorVersion = 2 },
             Value with { CompilationId = 1 },
             Value with { Data = [1, 2] });
     }

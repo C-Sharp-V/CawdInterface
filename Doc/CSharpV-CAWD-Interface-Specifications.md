@@ -31,7 +31,9 @@ All the records of the interface compare by value. Members that are collections,
 
 ## Versioning
 
-This is version 1.0 of the specification.
+This is version 1.1 of the specification.
+
+Version 1.1 removes the limit on the size of frames: a request or a result can be larger than `PipeSize` (see [Frames](#frames)). It adds the `RequestHeaderSize`, `MaxFrameSize` and `TransferTimeout` constants, and the `TryGetRequestHeader` method. A result sent to a client of version 1.0 is still truncated to fit within `PipeSize` (see [GetVerificationResultBytes](#getverificationresultbytes)).
 
 Future versions of the specification must update the version number as follows:
 + If features are added, only the minor version number is incremented.
@@ -42,11 +44,14 @@ The version of the data exchanged between the clients and the CAWD compiler is t
 ## Constants
 
 The library exposes the following constants, in the `Constants` class:
-+ `PipeSize`: an `int`, the size of the pipes that are used to exchange a C# code base and the result of its verification, set to 100000. This size is sufficiently large to accommodate a small project, of the size of the CAWD interface library itself. All the components must agree on this value, so it can only change with the major version of the specification.
++ `PipeSize`: an `int`, the size of the input and output buffers of the pipes that are used to exchange a C# code base and the result of its verification, set to 100000. In version 1.0 of the specification it was also the maximum size of a frame, and a client of version 1.0 still cannot read a larger frame. For this reason, this value can only change with the major version of the specification.
 + `MaxPipeCount`: an `int`, the maximum number of pipes the interface allows, set to 16384.
 + `DefaultPipeCount`: an `int`, the default number of pipes the compiler should support, set to 16.
 + `BusyInterval`: a `double` that represents the interval between two `Busy` notifications, in seconds, set to `1.0`.
 + `FrameHeaderSize`: an `int`, the size of the length that precedes the content of a frame, set to 4 (see [Frames](#frames)).
++ `RequestHeaderSize`: an `int`, the size of the header of a request, which contains the length, the version and the compilation ID, set to 20 (see [Frames](#frames)).
++ `MaxFrameSize`: an `int`, the maximum size of a frame, length included, set to 2147483591. This is the largest length of a byte array in .NET (`Array.MaxLength`, which .NET Standard 2.0 doesn't provide), so that a frame can always be held in a single array.
++ `TransferTimeout`: a `double` that represents the time a reader waits for the next bytes of a frame before it decides that the writer was interrupted, in seconds, set to `10.0` (see [Frames](#frames)).
 
 Note that if a client starts the compiler with a number of pipes greater than `DefaultPipeCount`, other clients might not be aware of that fact and might not be able to take advantage of the extra pipes the compiler created. A client can also start the compiler with a number of pipes lower than the default, but in this case clients will just waste time trying to open extra pipes that don't exist.
 
@@ -242,7 +247,7 @@ This method returns the SHA-256 hash of `text` encoded with UTF-8, without a byt
 | `Diagnostics` | `ImmutableArray<VerificationDiagnostic>` | The diagnostics to report to the user: verification errors, unsupported features and errors of the C# compilation. |
 | `UnverifiedSymbols` | `ImmutableArray<UnverifiedSymbolData>` | The types and members excluded from the verification, as given by the translation. |
 | `TrustedAssemblies` | `ImmutableArray<TrustedAssemblyData>` | The assemblies whose declarations are trusted without verification, as given by the translation. |
-| `IsTruncated` | `bool` | `true` if some of the data was removed to fit the result within `PipeSize` (see [GetVerificationResultBytes](#getverificationresultbytes)). |
+| `IsTruncated` | `bool` | `true` if some of the data was removed to fit the result within `PipeSize`. This happens only for a client of version 1.0 (see [GetVerificationResultBytes](#getverificationresultbytes)). |
 
 `VerificationStatus` is an enum with the following values:
 
@@ -310,7 +315,7 @@ The data written to a pipe, a request from a client or the result of a verificat
 | 0 | 4 | `N`, the length of the content that follows, as a signed 32-bit integer in little-endian order. It doesn't include these 4 bytes. |
 | 4 | `N` | The content. |
 
-The total size of a frame, `FrameHeaderSize + N`, never exceeds `PipeSize`.
+The total size of a frame, `FrameHeaderSize + N`, never exceeds `MaxFrameSize`. A frame larger than `PipeSize` doesn't fit in the buffer of the pipe: the writer waits until the reader has read enough of it, and the reader receives it in several parts.
 
 A request has a fixed layout, which never changes between versions of the CAWD interface, so that any version of the CAWD compiler can read the version of a client and reject it if it is not supported:
 
@@ -322,6 +327,8 @@ A request has a fixed layout, which never changes between versions of the CAWD i
 | 12 | 8 | `CompilationId`, as a signed 64-bit integer in little-endian order. |
 | 20 | `N - 16` | `Data`. |
 
+The first `RequestHeaderSize` bytes of a request, up to `CompilationId` included, form the header of the request. A reader can decode it with `TryGetRequestHeader` before the data has arrived (see [TryGetRequestHeader](#trygetrequestheader)).
+
 The content of a result is the serialized `VerificationResult`.
 
 Notifications (see [Notifications](#notifications)) are not frames: they are written as 4-byte codes, with no length before them. For the codes it knows, a reader always knows what comes next: the frame of a result after a `Ready` notification, a notification otherwise.
@@ -329,13 +336,16 @@ Notifications (see [Notifications](#notifications)) are not frames: they are wri
 The methods that create a frame (`GetBufferBlockBytes` and `GetVerificationResultBytes`) return the complete frame, length included, and the methods that read one (`ToBufferBlock` and `ToVerificationResult`) take the complete frame. A reader reads a frame as follows:
 + It reads the first `FrameHeaderSize` bytes and calls `TryGetFrameLength` to get the length of the content.
 + If the method returns `false`, the data is invalid.
-+ Otherwise, it reads exactly `N` more bytes. If the pipe is closed before the frame is complete, the frame is dropped.
++ Otherwise, it reads exactly `N` more bytes, in as many reads as needed. It grows its buffer as the bytes arrive, rather than allocating `N` bytes before reading, so that a corrupted length doesn't cause a large allocation.
++ If the pipe is closed before the frame is complete, or if no byte arrives for `TransferTimeout` seconds while the frame is not complete, the writer was interrupted and the frame is dropped.
+
+The timeout applies only once the reader has started reading the frame: the time a writer waits before the reader starts, for example while a request waits for a compilation thread of the CAWD compiler, is not limited by this specification.
 
 `bool TryGetFrameLength(byte[] header, bool isRequest, out int length)`
 
-This method decodes the length at the beginning of a frame. `header` contains at least the first `FrameHeaderSize` bytes of the frame, and `isRequest` is `true` for the frame of a request, `false` for that of a result. The method returns `true` and sets `length` to `N` if `N` is valid. It returns `false` and sets `length` to zero if `header` is shorter than `FrameHeaderSize`, if `N` is negative or greater than `PipeSize - FrameHeaderSize`, or if `isRequest` is `true` and `N` is less than 16.
+This method decodes the length at the beginning of a frame. `header` contains at least the first `FrameHeaderSize` bytes of the frame, and `isRequest` is `true` for the frame of a request, `false` for that of a result. The method returns `true` and sets `length` to `N` if `N` is valid. It returns `false` and sets `length` to zero if `header` is shorter than `FrameHeaderSize`, if `N` is negative or greater than `MaxFrameSize - FrameHeaderSize`, or if `isRequest` is `true` and `N` is less than 16.
 
-Since `TryGetFrameLength` checks the length against the `PipeSize` of the reader before the version is read, a request from a client of a later major version that raised `PipeSize` might be dropped as invalid instead of being rejected with the `Rejected` notification. A future major version that changes `PipeSize` must take this into account.
+In version 1.0, `TryGetFrameLength` checked `N` against `PipeSize - FrameHeaderSize`, before the version is read. A CAWD compiler of version 1.0 therefore drops a request larger than `PipeSize` from a client of a later version as invalid, and closes the pipe without the `Rejected` notification it sends for a smaller request of the same client.
 
 The CAWD compiler accepts a client whose minor version is less than or equal to its own (see [BufferBlock](#bufferblock)). The result sent to a client can therefore be serialized by a later minor version of the CAWD interface than the one the client uses. For this reason, a new minor version of the CAWD interface only adds data to the serialized result that previous minor versions can ignore. The exception is a value added to `VerificationStatus`, which a client of a previous minor version cannot ignore, like a code added to `Notification` (see [Notifications](#notifications)): how the client handles a value or a code it doesn't know is defined by the client.
 
@@ -352,7 +362,7 @@ This record contains members required by the CAWD compiler to handle a buffer of
 
 Note: the compilation ID is obtained with a call to the interface (see the [Compilation ID](#compilation-id) section).
 
-The CAWD interface provides a default value, `BufferBlock.Default`, with `MajorVersion` and `MinorVersion` already filled, to `1` and `0` respectively, `CompilationId` set to `0` and `Data` empty.
+The CAWD interface provides a default value, `BufferBlock.Default`, with `MajorVersion` and `MinorVersion` already filled, to `1` and `1` respectively, `CompilationId` set to `0` and `Data` empty.
 
 The record also provides a property, `IsSupported`, that compares the current values with the default, and returns `true` if they are compatible: `MajorVersion` is equal to the default major version, and `MinorVersion` is non-negative and less than or equal to the default minor version. Otherwise it returns `false`.
 
@@ -364,7 +374,7 @@ The CAWD builder and analyzer use the following method to send data to the CAWD 
 
 `byte[] GetBufferBlockBytes(BufferBlock bufferBlock)`
 
-The method creates a new buffer that contains the frame of a request: the length, the exchange version, the compilation ID and the payload, with the layout given in [Frames](#frames). The caller is responsible for making sure the length of the returned buffer doesn't exceed `PipeSize` before writing it.
+The method creates a new buffer that contains the frame of a request: the length, the exchange version, the compilation ID and the payload, with the layout given in [Frames](#frames). If the frame would be larger than `MaxFrameSize`, the method throws `ArgumentException`.
 
 The layout of a request never changes between versions (see [Frames](#frames)).
 
@@ -385,6 +395,18 @@ The CAWD compiler uses this method to obtain the compilation ID from a buffer th
 
 With these values, `IsSupported` is `false`.
 
+### TryGetRequestHeader
+
+The CAWD compiler uses this method to decode the header of a request before its data has arrived.
+
+`bool TryGetRequestHeader(byte[] header, out BufferBlock bufferBlock, out int dataLength)`
+
+`header` contains at least the first `RequestHeaderSize` bytes of the frame of a request. The bytes that follow them, if any, are ignored.
+
+The method returns `false` if `header` is shorter than `RequestHeaderSize`, or if `TryGetFrameLength` returns `false` for it with `isRequest` set to `true`. In that case, the members of `bufferBlock` have the default values listed in [ToBufferBlock](#tobufferblock), and `dataLength` is zero.
+
+Otherwise the method returns `true`. `bufferBlock` has the `MajorVersion`, `MinorVersion` and `CompilationId` read from the header, and an empty `Data`. `dataLength` is `N - 16`, the length of the data that follows the header. The method doesn't check the version: the caller uses `IsSupported` for that. Once the data has been read, the caller obtains the complete request by setting `Data` in a copy of `bufferBlock`.
+
 ### GetVerificationResultBytes
 
 The CAWD compiler uses the following method before sending the result of a verification to a client.
@@ -393,7 +415,11 @@ The CAWD compiler uses the following method before sending the result of a verif
 
 The method creates a new buffer that contains the frame of the verification result: the length, followed by the serialized result (see [Frames](#frames)).
 
-If `truncate` is `true` and the frame doesn't fit within `PipeSize`, the method removes some of the data in `verificationResult`, so that the returned frame always fits within `PipeSize`. It then sets `IsTruncated` to `true` in the serialized result; `verificationResult` itself is not changed. Only elements of `Diagnostics`, `UnverifiedSymbols` and `TrustedAssemblies`, and part of `Message`, can be removed: `CompilationId` and `Status` are always kept. The choice of the data removed among these members is left to the implementation. If the frame fits, nothing is removed and `IsTruncated` is serialized unchanged. If `truncate` is `false` no truncation occurs and the caller is responsible for making sure the length of the returned buffer doesn't exceed `PipeSize` before writing it.
+If `truncate` is `true` and the frame doesn't fit within `PipeSize`, the method removes some of the data in `verificationResult`, so that the returned frame always fits within `PipeSize`. It then sets `IsTruncated` to `true` in the serialized result; `verificationResult` itself is not changed. Only elements of `Diagnostics`, `UnverifiedSymbols` and `TrustedAssemblies`, and part of `Message`, can be removed: `CompilationId` and `Status` are always kept. The choice of the data removed among these members is left to the implementation. If the frame fits, nothing is removed and `IsTruncated` is serialized unchanged.
+
+If `truncate` is `false` no truncation occurs. If the frame would then be larger than `MaxFrameSize`, the method throws `ArgumentException`.
+
+The CAWD compiler sets `truncate` to `true` only for a client of version 1.0, which cannot read a frame larger than `PipeSize`. A client of a later version always receives the complete result, and `IsTruncated` is `false`.
 
 ### ToVerificationResult
 

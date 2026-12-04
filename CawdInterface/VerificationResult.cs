@@ -49,7 +49,7 @@ public sealed record VerificationResult
     public ImmutableArray<TrustedAssemblyData> TrustedAssemblies { get; init => field = value.IsDefault ? [] : value; } = [];
 
     /// <summary>
-    /// Gets a value indicating whether some of the data was removed to fit the result within <see cref="Constants.PipeSize"/>. The default is <see langword="false"/>.
+    /// Gets a value indicating whether some of the data was removed to fit the result within <see cref="Constants.PipeSize"/>, which happens only for a client of version 1.0. The default is <see langword="false"/>.
     /// </summary>
     public bool IsTruncated { get; init; }
     #endregion

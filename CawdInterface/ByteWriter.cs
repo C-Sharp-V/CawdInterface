@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Text;
+using CSharpV.StrykerTools;
 
 /// <summary>
 /// Writes serialized data as a sequence of fields. A field is a tag followed by a length-prefixed block, so that a reader can skip the fields it doesn't know.
@@ -27,10 +28,7 @@ internal sealed class ByteWriter
     public void WriteInt32(int value)
     {
         for (int i = 0; i < 4; i++)
-        {
-            // Stryker disable once Bitwise : the result is cast to a byte, so >> and >>> give the same low 8 bits.
-            Bytes.Add((byte)(value >> (i * 8)));
-        }
+            Bytes.Add(value.ByteAt(i));
     }
 
     /// <summary>
@@ -108,10 +106,7 @@ internal sealed class ByteWriter
     private void WriteInt64(long value)
     {
         for (int i = 0; i < 8; i++)
-        {
-            // Stryker disable once Bitwise : the result is cast to a byte, so >> and >>> give the same low 8 bits.
-            Bytes.Add((byte)(value >> (i * 8)));
-        }
+            Bytes.Add(value.ByteAt(i));
     }
 
     private void WriteString(string value)
@@ -133,9 +128,6 @@ internal sealed class ByteWriter
         int Length = Bytes.Count - LengthPosition - LengthSize;
 
         for (int i = 0; i < LengthSize; i++)
-        {
-            // Stryker disable once Bitwise : the result is cast to a byte, so >> and >>> give the same low 8 bits.
-            Bytes[LengthPosition + i] = (byte)(Length >> (i * 8));
-        }
+            Bytes[LengthPosition + i] = Length.ByteAt(i);
     }
 }

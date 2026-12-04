@@ -1,5 +1,7 @@
 namespace CSharpV.Cawd.Interface;
 
+using CSharpV.StrykerTools;
+
 /// <summary>
 /// Reads and writes integers in little-endian order, whatever the order of the platform.
 /// </summary>
@@ -54,9 +56,6 @@ internal static class LittleEndian
     private static void Write(byte[] buffer, int offset, int size, long value)
     {
         for (int i = 0; i < size; i++)
-        {
-            // Stryker disable once Bitwise : the result is cast to a byte, so >> and >>> give the same low 8 bits.
-            buffer[offset + i] = (byte)(value >> (i * 8));
-        }
+            buffer[offset + i] = value.ByteAt(i);
     }
 }
