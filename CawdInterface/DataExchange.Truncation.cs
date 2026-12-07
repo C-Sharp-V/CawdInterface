@@ -1,7 +1,6 @@
 namespace CSharpV.Cawd.Interface;
 
 using System;
-using System.Diagnostics;
 using System.Linq;
 
 /// <summary>
@@ -54,8 +53,8 @@ public static partial class DataExchange
     private static string CutMessage(string message, int length)
     {
         // Do not separate the two halves of a surrogate pair.
-        int ShortenedLength = length > 0 && char.IsHighSurrogate(message[length - 1]) ? length - 1 : length;
-        Debug.Assert(ShortenedLength <= length);
+        int LengthWithoutLastCharacter = length - 1;
+        int ShortenedLength = length > 0 && char.IsHighSurrogate(message[LengthWithoutLastCharacter]) ? LengthWithoutLastCharacter : length;
 
         return message[..ShortenedLength];
     }
