@@ -1,0 +1,3 @@
+# Exclude the platform-specific code that is only partly run on the test machine.
+ignore:
+  - "**/CompilerLifeCycle.Platform.cs"
