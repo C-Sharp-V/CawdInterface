@@ -6,9 +6,6 @@ using System.IO;
 using System.Runtime.Versioning;
 #endif
 
-/// <summary>
-/// Starts the CAWD compiler and checks whether it is running.
-/// </summary>
 public static partial class CompilerLifeCycle
 {
 #if NET

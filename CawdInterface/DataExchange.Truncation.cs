@@ -3,9 +3,6 @@ namespace CSharpV.Cawd.Interface;
 using System;
 using System.Linq;
 
-/// <summary>
-/// Provides methods to exchange data using pipes.
-/// </summary>
 public static partial class DataExchange
 {
     private static VerificationResult TruncateToFit(VerificationResult verificationResult)

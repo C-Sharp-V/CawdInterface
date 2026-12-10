@@ -3,9 +3,6 @@ namespace CSharpV.Cawd.Interface;
 using System;
 using System.Threading;
 
-/// <summary>
-/// Starts the CAWD compiler and checks whether it is running.
-/// </summary>
 public static partial class CompilerLifeCycle
 {
     private const string MutexGuid = "C0E1B6A2-3F4D-4E8B-9A71-2D5C6F8E9B13";

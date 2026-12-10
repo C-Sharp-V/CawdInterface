@@ -1,6 +1,5 @@
 namespace CSharpV.Cawd.Interface;
 
-using System;
 using System.Runtime.InteropServices;
 
 /// <summary>
@@ -17,17 +16,17 @@ internal struct StartupInfo
     /// <summary>
     /// Reserved.
     /// </summary>
-    public IntPtr Reserved;
+    public nint Reserved;
 
     /// <summary>
     /// The name of the desktop.
     /// </summary>
-    public IntPtr Desktop;
+    public nint Desktop;
 
     /// <summary>
     /// The title of the console window.
     /// </summary>
-    public IntPtr Title;
+    public nint Title;
 
     /// <summary>
     /// The x offset of the window.
@@ -82,20 +81,20 @@ internal struct StartupInfo
     /// <summary>
     /// Reserved.
     /// </summary>
-    public IntPtr Reserved2;
+    public nint Reserved2;
 
     /// <summary>
     /// The standard input handle.
     /// </summary>
-    public IntPtr StandardInput;
+    public nint StandardInput;
 
     /// <summary>
     /// The standard output handle.
     /// </summary>
-    public IntPtr StandardOutput;
+    public nint StandardOutput;
 
     /// <summary>
     /// The standard error handle.
     /// </summary>
-    public IntPtr StandardError;
+    public nint StandardError;
 }

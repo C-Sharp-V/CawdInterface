@@ -3,9 +3,6 @@ namespace CSharpV.Cawd.Interface;
 using System.Globalization;
 using System.Text;
 
-/// <summary>
-/// Starts the CAWD compiler and checks whether it is running.
-/// </summary>
 public static partial class CompilerLifeCycle
 {
     /// <summary>

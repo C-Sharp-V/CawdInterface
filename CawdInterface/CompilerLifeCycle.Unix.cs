@@ -4,9 +4,6 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Text;
 
-/// <summary>
-/// Starts the CAWD compiler and checks whether it is running.
-/// </summary>
 public static partial class CompilerLifeCycle
 {
     private const string UnixShell = "/bin/sh";

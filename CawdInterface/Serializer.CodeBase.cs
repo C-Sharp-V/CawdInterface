@@ -3,9 +3,6 @@ namespace CSharpV.Cawd.Interface;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 
-/// <summary>
-/// Serializes and deserializes the data exchanged between the clients and the CAWD compiler.
-/// </summary>
 public static partial class Serializer
 {
     private static void WriteCodeBase(ByteWriter writer, CodeBase codeBase)

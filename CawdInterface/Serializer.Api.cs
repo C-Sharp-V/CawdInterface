@@ -4,9 +4,6 @@ using System;
 using System.Collections.Immutable;
 using System.IO;
 
-/// <summary>
-/// Serializes and deserializes the data exchanged between the clients and the CAWD compiler.
-/// </summary>
 public static partial class Serializer
 {
     // The state of a project not visited yet is the default value, 0.

@@ -2,9 +2,6 @@ namespace CSharpV.Cawd.Interface;
 
 using System;
 
-/// <summary>
-/// Provides methods to exchange data using pipes.
-/// </summary>
 public static partial class DataExchange
 {
     private const int NotificationSize = 4;
