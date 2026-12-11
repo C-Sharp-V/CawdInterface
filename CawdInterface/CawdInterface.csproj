@@ -75,6 +75,13 @@
     </ItemGroup>
 
     <ItemGroup>
+        <!--
+            Do not update this reference unless this code must use an API that 5.3 lacks.
+            CawdAnalyzer loads the netstandard2.0 build inside the host compiler, which uses its own Roslyn, so this version is the oldest compiler that can load it.
+            A 5.3 build works with every newer Roslyn, in the host compiler and in the programs on 5.12 (CawdEngine, CawdCompiler, CawdBuilder): this code uses
+            only option types and enums, and serializes the enums as integers, so the values of newer versions, such as LanguageVersion.CSharp15, pass through.
+            See C-Sharp-V/CawdCompiler#4.
+        -->
         <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.3.0" />
         <PackageReference Include="C-Sharp-V.StrykerTools" Version="1.5.1" PrivateAssets="All" />
     </ItemGroup>
