@@ -1,6 +1,5 @@
 namespace CSharpV.Cawd.Interface;
 
-using System;
 using System.ComponentModel;
 using System.Runtime.InteropServices;
 #if NET
@@ -32,11 +31,11 @@ internal static class NativeMethods
 
         if (!CreateProcess(applicationName,
                            CommandLineBuffer,
-                           IntPtr.Zero,
-                           IntPtr.Zero,
+                           processAttributes: 0,
+                           threadAttributes: 0,
                            inheritHandles: false,
                            CreateNoWindow,
-                           IntPtr.Zero,
+                           environment: 0,
                            currentDirectory,
                            ref StartupInfo,
                            out ProcessInformation ProcessInformation))
@@ -53,11 +52,11 @@ internal static class NativeMethods
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool CreateProcess(string applicationName,
                                              char[] commandLine,
-                                             IntPtr processAttributes,
-                                             IntPtr threadAttributes,
+                                             nint processAttributes,
+                                             nint threadAttributes,
                                              [MarshalAs(UnmanagedType.Bool)] bool inheritHandles,
                                              uint creationFlags,
-                                             IntPtr environment,
+                                             nint environment,
                                              string? currentDirectory,
                                              ref StartupInfo startupInfo,
                                              out ProcessInformation processInformation);
@@ -65,5 +64,5 @@ internal static class NativeMethods
     [DllImport("kernel32.dll", ExactSpelling = true, SetLastError = true)]
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool CloseHandle(IntPtr handle);
+    private static extern bool CloseHandle(nint handle);
 }

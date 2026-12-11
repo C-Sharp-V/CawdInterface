@@ -2,9 +2,9 @@ namespace CSharpV.Cawd.Interface;
 
 using Microsoft.CodeAnalysis;
 
-/// <summary>
-/// Serializes and deserializes the data exchanged between the clients and the CAWD compiler.
-/// </summary>
+/// <content>
+/// Writes and reads verification results.
+/// </content>
 public static partial class Serializer
 {
     private static void WriteVerificationResult(ByteWriter writer, VerificationResult verificationResult)
