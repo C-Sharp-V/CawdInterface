@@ -4,6 +4,9 @@ using System;
 using System.Collections.Immutable;
 using System.IO;
 
+/// <content>
+/// Contains the entry points that serialize and deserialize data, and the validation of code bases.
+/// </content>
 public static partial class Serializer
 {
     // The state of a project not visited yet is the default value, 0.

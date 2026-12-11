@@ -3,6 +3,9 @@ namespace CSharpV.Cawd.Interface;
 using System;
 using System.Linq;
 
+/// <content>
+/// Shortens verification results that are too large to be sent.
+/// </content>
 public static partial class DataExchange
 {
     private static VerificationResult TruncateToFit(VerificationResult verificationResult)

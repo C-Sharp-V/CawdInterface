@@ -3,6 +3,9 @@ namespace CSharpV.Cawd.Interface;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 
+/// <content>
+/// Writes and reads code bases.
+/// </content>
 public static partial class Serializer
 {
     private static void WriteCodeBase(ByteWriter writer, CodeBase codeBase)

@@ -2,6 +2,9 @@ namespace CSharpV.Cawd.Interface;
 
 using Microsoft.CodeAnalysis;
 
+/// <content>
+/// Writes and reads verification results.
+/// </content>
 public static partial class Serializer
 {
     private static void WriteVerificationResult(ByteWriter writer, VerificationResult verificationResult)

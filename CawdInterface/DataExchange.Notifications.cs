@@ -2,6 +2,9 @@ namespace CSharpV.Cawd.Interface;
 
 using System;
 
+/// <content>
+/// Converts notifications to and from bytes.
+/// </content>
 public static partial class DataExchange
 {
     private const int NotificationSize = 4;

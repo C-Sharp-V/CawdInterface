@@ -4,6 +4,9 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Text;
 
+/// <content>
+/// Starts the CAWD compiler on Unix platforms.
+/// </content>
 public static partial class CompilerLifeCycle
 {
     private const string UnixShell = "/bin/sh";

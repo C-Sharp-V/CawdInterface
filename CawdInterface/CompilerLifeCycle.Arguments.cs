@@ -3,6 +3,9 @@ namespace CSharpV.Cawd.Interface;
 using System.Globalization;
 using System.Text;
 
+/// <content>
+/// Builds the command-line arguments of the CAWD compiler.
+/// </content>
 public static partial class CompilerLifeCycle
 {
     /// <summary>
