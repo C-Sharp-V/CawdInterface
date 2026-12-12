@@ -3,9 +3,9 @@ namespace CSharpV.Cawd.Interface;
 using System.Globalization;
 using System.Text;
 
-/// <summary>
-/// Starts the CAWD compiler and checks whether it is running.
-/// </summary>
+/// <content>
+/// Builds the command-line arguments of the CAWD compiler.
+/// </content>
 public static partial class CompilerLifeCycle
 {
     /// <summary>

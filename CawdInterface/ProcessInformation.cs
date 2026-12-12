@@ -1,6 +1,5 @@
 namespace CSharpV.Cawd.Interface;
 
-using System;
 using System.Runtime.InteropServices;
 
 /// <summary>
@@ -12,12 +11,12 @@ internal struct ProcessInformation
     /// <summary>
     /// The handle of the new process.
     /// </summary>
-    public IntPtr ProcessHandle;
+    public nint ProcessHandle;
 
     /// <summary>
     /// The handle of the primary thread of the new process.
     /// </summary>
-    public IntPtr ThreadHandle;
+    public nint ThreadHandle;
 
     /// <summary>
     /// The identifier of the new process.
