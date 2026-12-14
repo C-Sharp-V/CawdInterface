@@ -1,6 +1,9 @@
 {
     "stryker-config": {
         "test-runner": "mtp",
+        "project-info": {
+            "name": "github.com/C-Sharp-V/CawdInterface" // Name of the project in the Stryker dashboard
+        },
         "mutate": [
             "**/*.cs",
             // The code that starts the compiler on Windows is not mutated: the tests cannot observe what it starts,
